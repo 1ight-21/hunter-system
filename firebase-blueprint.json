@@ -1,0 +1,51 @@
+{
+  "entities": {
+    "Hunter": {
+      "title": "Hunter",
+      "description": "A hunter's profile and progress data",
+      "type": "object",
+      "properties": {
+        "hunterName": { "type": "string", "description": "Name of the hunter", "minLength": 0, "maxLength": 50 },
+        "age": { "type": "number", "minimum": 13, "maximum": 100 },
+        "gender": { "type": "string", "enum": ["m", "f"] },
+        "height": { "type": "number", "minimum": 50, "maximum": 300 },
+        "weight": { "type": "number", "minimum": 20, "maximum": 500 },
+        "level": { "type": "number", "minimum": 0, "maximum": 2 },
+        "body": { "type": "string", "enum": ["ecto", "meso", "endo", "avg"] },
+        "equip": { "type": "string", "enum": ["none", "home", "gym"] },
+        "focus": { "type": "array", "items": { "type": "string" }, "maxItems": 10 },
+        "injuries": { "type": "array", "items": { "type": "string" }, "maxItems": 10 },
+        "goal": { "type": "string", "enum": ["bulk", "cut", "fit", "strength"] },
+        "days": { "type": "number", "minimum": 1, "maximum": 7 },
+        "totalExp": { "type": "number", "minimum": 0 },
+        "rankIdx": { "type": "number", "minimum": 0, "maximum": 7 },
+        "streak": { "type": "number", "minimum": 0 },
+        "bestStreak": { "type": "number", "minimum": 0 },
+        "lastDate": { "type": ["string", "null"], "format": "date" },
+        "createdDate": { "type": ["string", "null"], "format": "date" },
+        "doneTodayIds": { "type": "array", "items": { "type": "string" }, "maxItems": 50 },
+        "bonusGot": { "type": "boolean" },
+        "totalWk": { "type": "number", "minimum": 0 },
+        "rankHist": { "type": "array", "maxItems": 100 },
+        "bossKills": { "type": "number", "minimum": 0 },
+        "bossDefeatedToday": { "type": "boolean" },
+        "bossDoneIds": { "type": "array", "items": { "type": "number" }, "maxItems": 50 },
+        "missedY": { "type": "boolean" },
+        "completedDays": { "type": "array", "items": { "type": "string" }, "maxItems": 5000 },
+        "foodLog": { "type": "object", "description": "Daily food logs keyed by date" },
+        "tdee": { "type": "number", "minimum": 0 },
+        "maint": { "type": "number", "minimum": 0 },
+        "selectedChibi": { "type": "string", "enum": ["jinwoo", "cha", "igris", "tank", "beru", "iron", "tusk"] },
+        "chibiMood": { "type": "string", "enum": ["idle", "attack", "levelup", "happy", "motivated", "cheer", "proud", "impressed"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hunterName", "totalExp", "rankIdx"]
+    }
+  },
+  "firestore": {
+    "/hunters/{userId}": {
+      "schema": "Hunter",
+      "description": "Storage for each hunter's unique profile and progress"
+    }
+  }
+}

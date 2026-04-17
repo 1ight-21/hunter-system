@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: hunters
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - hunterName: string (2-50 chars) - Name of the hunter
+    //   - age: number (13-100) - Age of the hunter
+    //   - gender: string ('m'|'f') - Biological sex
+    //   - height: number (50-300) - Height in cm
+    //   - weight: number (20-500) - Weight in kg
+    //   - level: number (0-2) - Training experience level
+    //   - body: string ('ecto'|'meso'|'endo'|'avg') - Body type
+    //   - equip: string ('none'|'home'|'gym') - Available equipment
+    //   - focus: list<string> (max 10) - Target muscle groups
+    //   - injuries: list<string> (max 10) - Existing injuries
+    //   - goal: string ('bulk'|'cut'|'fit'|'strength') - Primary goal
+    //   - days: number (1-7) - Training days per week
+    //   - totalExp: number (>=0) - Total experience points
+    //   - rankIdx: number (0-7) - Current rank index
+    //   - streak: number (>=0) - Current daily streak
+    //   - bestStreak: number (>=0) - All-time best streak
+    //   - lastDate: string (ISO date) - Last activity date
+    //   - createdDate: string (ISO date) - Profile creation date (IMMUTABLE)
+    //   - doneTodayIds: list<string> (max 50) - IDs of exercises done today
+    //   - bonusGot: bool - Whether daily bonus was claimed
+    //   - totalWk: number (>=0) - Total workouts completed
+    //   - rankHist: list<map> (max 100) - History of rank achievements
+    //   - bossKills: number (>=0) - Total bosses defeated
+    //   - bossDefeatedToday: bool - Whether a boss was killed today
+    //   - bossDoneIds: list<int> (max 50) - IDs of bosses defeated
+    //   - missedY: bool - Whether yesterday was missed
+    //   - completedDays: list<string> (max 5000) - History of completed training days
+    //   - foodLog: map - Daily food logs keyed by date
+    //   - tdee: number (>=0) - Total Daily Energy Expenditure
+    //   - maint: number (>=0) - Maintenance calories
+    //   - updatedAt: timestamp - Last sync time
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "yashgiri393@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidString(val, min, max) {
+      return val is string && val.size() >= min && val.size() <= max;
+    }
+
+    function isValidNumber(val, min, max) {
+      return val is number && val >= min && val <= max;
+    }
+
+    function isValidList(val, max) {
+      return val is list && val.size() <= max;
+    }
+
+    function isValidDate(val) {
+      return val is string && val.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isValidDateTime(val) {
+      return val is string;
+    }
+
+    // Domain Validator for Hunter
+    function isValidHunter(data) {
+      let requiredFields = ['hunterName', 'totalExp', 'rankIdx'];
+      let allowedFields = [
+        'hunterName', 'age', 'gender', 'height', 'weight', 'level', 'body', 
+        'equip', 'focus', 'injuries', 'goal', 'days', 'totalExp', 'rankIdx', 
+        'streak', 'bestStreak', 'lastDate', 'createdDate', 'doneTodayIds', 
+        'bonusGot', 'totalWk', 'rankHist', 'bossKills', 'bossDefeatedToday', 
+        'bossDoneIds', 'missedY', 'completedDays', 'foodLog', 'tdee', 'maint', 
+        'selectedChibi', 'chibiMood', 'updatedAt'
+      ];
+
+      return data.keys().hasAll(requiredFields) &&
+             data.keys().hasOnly(allowedFields) &&
+             data.hunterName is string &&
+             data.totalExp is number &&
+             data.rankIdx is number &&
+             (!('createdDate' in data) || data.createdDate == null || data.createdDate is string) &&
+             (!('age' in data) || data.age is number) &&
+             (!('gender' in data) || data.gender in ['m', 'f']) &&
+             (!('height' in data) || data.height is number) &&
+             (!('weight' in data) || data.weight is number) &&
+             (!('level' in data) || data.level is number) &&
+             (!('body' in data) || data.body in ['ecto', 'meso', 'endo', 'avg']) &&
+             (!('equip' in data) || data.equip in ['none', 'home', 'gym']) &&
+             (!('goal' in data) || data.goal in ['bulk', 'cut', 'fit', 'strength']) &&
+             (!('days' in data) || data.days is number) &&
+             (!('streak' in data) || data.streak is number) &&
+             (!('bestStreak' in data) || data.bestStreak is number) &&
+             (!('lastDate' in data) || data.lastDate == null || data.lastDate is string) &&
+             (!('doneTodayIds' in data) || data.doneTodayIds is list) &&
+             (!('bonusGot' in data) || data.bonusGot is bool) &&
+             (!('totalWk' in data) || data.totalWk is number) &&
+             (!('rankHist' in data) || data.rankHist is list) &&
+             (!('bossKills' in data) || data.bossKills is number) &&
+             (!('bossDefeatedToday' in data) || data.bossDefeatedToday is bool) &&
+             (!('bossDoneIds' in data) || data.bossDoneIds is list) &&
+             (!('missedY' in data) || data.missedY is bool) &&
+             (!('completedDays' in data) || data.completedDays is list) &&
+             (!('foodLog' in data) || data.foodLog is map) &&
+             (!('tdee' in data) || data.tdee is number) &&
+             (!('maint' in data) || data.maint is number) &&
+             (!('selectedChibi' in data) || data.selectedChibi is string) &&
+             (!('chibiMood' in data) || data.chibiMood is string) &&
+             (!('updatedAt' in data) || data.updatedAt is string);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /hunters/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      
+      allow create: if isOwner(userId) && isValidHunter(request.resource.data);
+      
+      allow update: if (isOwner(userId) || isAdmin()) && 
+                    isValidHunter(request.resource.data) &&
+                    request.resource.data.createdDate == resource.data.createdDate; // Immutable field
+      
+      allow delete: if isAdmin(); // Only admins can delete hunter profiles
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
